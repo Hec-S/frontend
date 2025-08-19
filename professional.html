@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accident AI - Professional Vehicle Damage Assessment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0f172a',
+                        secondary: '#1e40af', 
+                        accent: '#f59e0b'
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                        'pulse-slow': 'pulse 2s infinite'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .drop-zone { transition: all 0.3s ease; }
+        .drop-zone.drag-over { transform: scale(1.02); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 10px 10px -5px rgb(0 0 0 / 0.04); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-blue-50 min-h-screen font-sans" x-data="accidentAI()">
+    
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-6">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-gradient-to-r from-blue-600 to-purple-600 p-3 rounded-xl">
+                        <i class="fas fa-car-crash text-white text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Accident AI</h1>
+                        <p class="text-sm text-gray-600">Professional Vehicle Damage Assessment</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                        <i class="fas fa-circle text-green-400 mr-2 text-xs"></i>
+                        System Online
+                    </span>
+                    <div class="text-right">
+                        <p class="text-sm font-medium text-gray-900">AI Engine v1.0</p>
+                        <p class="text-xs text-gray-500">YOLOv8 Powered</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Stats Dashboard -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-sm p-6 border">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-blue-100">
+                        <i class="fas fa-images text-blue-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Images Processed</p>
+                        <p class="text-2xl font-semibold text-gray-900" x-text="stats.imagesProcessed">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-sm p-6 border">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-green-100">
+                        <i class="fas fa-search text-green-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Damage Detected</p>
+                        <p class="text-2xl font-semibold text-gray-900" x-text="stats.damageDetected">-</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-sm p-6 border">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-yellow-100">
+                        <i class="fas fa-exclamation-triangle text-yellow-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Severity Level</p>
+                        <p class="text-2xl font-semibold text-gray-900" x-text="stats.severity || '-'"></p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-sm p-6 border">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-purple-100">
+                        <i class="fas fa-clock text-purple-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Processing Time</p>
+                        <p class="text-2xl font-semibold text-gray-900" x-text="stats.processingTime || '-'"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Upload Section -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-sm border">
+                    <div class="p-6 border-b border-gray-200">
+                        <h2 class="text-lg font-semibold text-gray-900 flex items-center">
+                            <i class="fas fa-upload text-blue-600 mr-2"></i>
+                            Upload Images
+                        </h2>
+                        <p class="text-sm text-gray-600 mt-1">Upload vehicle damage photos for AI analysis</p>
+                    </div>
+                    
+                    <div class="p-6">
+                        <!-- Drop Zone -->
+                        <div 
+                            class="drop-zone border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 hover:bg-blue-50 cursor-pointer transition-all"
+                            :class="{ 'border-blue-400 bg-blue-50': dragOver }"
+                            @dragover.prevent="dragOver = true"
+                            @dragleave.prevent="dragOver = false"  
+                            @drop.prevent="handleDrop($event)"
+                            @click="$refs.fileInput.click()"
+                        >
+                            <div class="space-y-4">
+                                <div class="mx-auto w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-cloud-upload-alt text-2xl text-gray-400"></i>
+                                </div>
+                                <div>
+                                    <p class="text-lg font-medium text-gray-900">Drop images here</p>
+                                    <p class="text-sm text-gray-600">or click to browse</p>
+                                </div>
+                                <p class="text-xs text-gray-500">Supports JPG, PNG, WEBP up to 10MB each</p>
+                            </div>
+                        </div>
+                        
+                        <input 
+                            type="file" 
+                            x-ref="fileInput"
+                            multiple 
+                            accept="image/*" 
+                            @change="handleFiles($event.target.files)"
+                            class="hidden"
+                        />
+                        
+                        <!-- Selected Files -->
+                        <div x-show="files.length > 0" class="mt-6 space-y-3">
+                            <h3 class="text-sm font-medium text-gray-900">Selected Files:</h3>
+                            <template x-for="(file, index) in files" :key="index">
+                                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                    <div class="flex items-center space-x-3">
+                                        <i class="fas fa-image text-blue-600"></i>
+                                        <div>
+                                            <p class="text-sm font-medium text-gray-900" x-text="file.name"></p>
+                                            <p class="text-xs text-gray-500" x-text="(file.size / 1024 / 1024).toFixed(2) + ' MB'"></p>
+                                        </div>
+                                    </div>
+                                    <button 
+                                        @click="removeFile(index)"
+                                        class="text-red-500 hover:text-red-700"
+                                    >
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
+                        
+                        <!-- Analyze Button -->
+                        <button 
+                            @click="analyzeImages()"
+                            :disabled="files.length === 0 || loading"
+                            class="w-full mt-6 bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 px-4 rounded-lg font-medium hover:from-blue-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-105"
+                            :class="{ 'animate-pulse': loading }"
+                        >
+                            <span x-show="!loading" class="flex items-center justify-center">
+                                <i class="fas fa-brain mr-2"></i>
+                                <span x-text="files.length > 0 ? `Analyze ${files.length} Image${files.length > 1 ? 's' : ''}` : 'Select Images First'"></span>
+                            </span>
+                            <span x-show="loading" class="flex items-center justify-center">
+                                <i class="fas fa-spinner fa-spin mr-2"></i>
+                                Processing...
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Results Section -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-sm border">
+                    <div class="p-6 border-b border-gray-200">
+                        <h2 class="text-lg font-semibold text-gray-900 flex items-center">
+                            <i class="fas fa-chart-line text-green-600 mr-2"></i>
+                            Analysis Results
+                        </h2>
+                        <p class="text-sm text-gray-600 mt-1">AI-powered damage assessment and severity analysis</p>
+                    </div>
+                    
+                    <div class="p-6">
+                        <!-- Loading State -->
+                        <div x-show="loading" class="text-center py-12">
+                            <div class="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4">
+                                <i class="fas fa-brain text-2xl text-blue-600 animate-pulse"></i>
+                            </div>
+                            <p class="text-lg font-medium text-gray-900">AI Analysis in Progress</p>
+                            <p class="text-sm text-gray-600 mt-1">Processing images with advanced computer vision...</p>
+                            <div class="mt-4 bg-gray-200 rounded-full h-2 max-w-xs mx-auto">
+                                <div class="bg-blue-600 h-2 rounded-full animate-pulse" style="width: 70%"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- No Results Yet -->
+                        <div x-show="!loading && !results" class="text-center py-12">
+                            <div class="mx-auto w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                                <i class="fas fa-upload text-2xl text-gray-400"></i>
+                            </div>
+                            <p class="text-lg font-medium text-gray-900">Ready for Analysis</p>
+                            <p class="text-sm text-gray-600 mt-1">Upload vehicle damage images to get started</p>
+                        </div>
+                        
+                        <!-- Results Display -->
+                        <div x-show="results" class="space-y-6 animate-fade-in">
+                            
+                            <!-- Severity Assessment -->
+                            <div class="bg-gradient-to-r from-red-50 to-orange-50 border border-red-200 rounded-lg p-6">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-lg font-semibold text-gray-900">Damage Severity Assessment</h3>
+                                    <span 
+                                        class="px-3 py-1 rounded-full text-sm font-medium"
+                                        :class="{
+                                            'bg-green-100 text-green-800': results?.case?.overall_severity?.label === 'low',
+                                            'bg-yellow-100 text-yellow-800': results?.case?.overall_severity?.label === 'moderate', 
+                                            'bg-red-100 text-red-800': results?.case?.overall_severity?.label === 'severe'
+                                        }"
+                                        x-text="results?.case?.overall_severity?.label?.toUpperCase()"
+                                    ></span>
+                                </div>
+                                <div class="flex items-center space-x-4">
+                                    <div class="flex-1">
+                                        <div class="flex justify-between text-sm text-gray-600 mb-1">
+                                            <span>Risk Level</span>
+                                            <span x-text="results?.case?.overall_severity?.label === 'low' ? '30%' : results?.case?.overall_severity?.label === 'moderate' ? '60%' : '90%'"></span>
+                                        </div>
+                                        <div class="bg-gray-200 rounded-full h-2">
+                                            <div 
+                                                class="h-2 rounded-full transition-all duration-1000"
+                                                :class="{
+                                                    'bg-green-500': results?.case?.overall_severity?.label === 'low',
+                                                    'bg-yellow-500': results?.case?.overall_severity?.label === 'moderate',
+                                                    'bg-red-500': results?.case?.overall_severity?.label === 'severe'
+                                                }"
+                                                :style="'width: ' + (results?.case?.overall_severity?.label === 'low' ? '30%' : results?.case?.overall_severity?.label === 'moderate' ? '60%' : '90%')"
+                                            ></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Quick Actions -->
+                            <div class="flex space-x-4">
+                                <button 
+                                    @click="downloadPDF()"
+                                    class="flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center justify-center"
+                                >
+                                    <i class="fas fa-file-pdf mr-2"></i>
+                                    Download PDF Report
+                                </button>
+                                <button 
+                                    @click="shareResults()"
+                                    class="flex-1 bg-green-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center justify-center"
+                                >
+                                    <i class="fas fa-share mr-2"></i>
+                                    Share Results
+                                </button>
+                            </div>
+                            
+                            <!-- Annotated Images -->
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Annotated Images</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-show="results?.annotated_images">
+                                    <template x-for="(imgPath, index) in results?.annotated_images || []" :key="index">
+                                        <div class="relative group cursor-pointer" @click="openImageModal(imgPath, index)">
+                                            <img 
+                                                :src="'http://localhost:8000' + imgPath" 
+                                                :alt="'Annotated image ' + (index + 1)"
+                                                class="w-full h-48 object-cover rounded-lg border shadow-sm group-hover:shadow-md transition-shadow"
+                                            />
+                                            <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 rounded-lg transition-all flex items-center justify-center">
+                                                <i class="fas fa-search-plus text-white text-2xl opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                                            </div>
+                                            <div class="absolute bottom-2 left-2 bg-black bg-opacity-75 text-white px-2 py-1 rounded text-xs">
+                                                Image <span x-text="index + 1"></span>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                            
+                            <!-- Damage Details -->
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Damage Assessment Details</h3>
+                                <div class="bg-gray-50 rounded-lg p-4 max-h-64 overflow-y-auto">
+                                    <pre class="text-xs text-gray-700 whitespace-pre-wrap" x-text="JSON.stringify(results?.case?.damaged_parts, null, 2)"></pre>
+                                </div>
+                            </div>
+                            
+                            <!-- Safety Flags -->
+                            <div x-show="results?.case?.safety_flags?.length > 0">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Safety Concerns</h3>
+                                <div class="space-y-2">
+                                    <template x-for="flag in results?.case?.safety_flags || []" :key="flag">
+                                        <div class="flex items-center space-x-2 text-red-600">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                            <span x-text="flag" class="capitalize"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Error State -->
+                        <div x-show="error" class="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+                            <i class="fas fa-exclamation-circle text-3xl text-red-500 mb-4"></i>
+                            <p class="text-lg font-medium text-red-900">Analysis Failed</p>
+                            <p class="text-sm text-red-700 mt-1" x-text="errorMessage"></p>
+                            <button 
+                                @click="error = false; errorMessage = ''"
+                                class="mt-4 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
+                            >
+                                Try Again
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Modal -->
+    <div x-show="showModal" class="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4" @click="closeModal()">
+        <div class="relative max-w-4xl max-h-full" @click.stop>
+            <img :src="modalImage" class="max-w-full max-h-full rounded-lg" />
+            <button @click="closeModal()" class="absolute top-4 right-4 text-white bg-black bg-opacity-50 rounded-full p-2 hover:bg-opacity-75">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        function accidentAI() {
+            return {
+                files: [],
+                dragOver: false,
+                loading: false,
+                results: null,
+                error: false,
+                errorMessage: '',
+                stats: {
+                    imagesProcessed: 0,
+                    damageDetected: '-',
+                    severity: '-',
+                    processingTime: '-'
+                },
+                showModal: false,
+                modalImage: '',
+                startTime: null,
+                
+                handleDrop(event) {
+                    this.dragOver = false;
+                    this.handleFiles(event.dataTransfer.files);
+                },
+                
+                handleFiles(fileList) {
+                    this.files = Array.from(fileList).filter(file => 
+                        file.type.startsWith('image/') && file.size <= 10 * 1024 * 1024
+                    );
+                    this.stats.imagesProcessed = this.files.length;
+                },
+                
+                removeFile(index) {
+                    this.files.splice(index, 1);
+                    this.stats.imagesProcessed = this.files.length;
+                },
+                
+                async analyzeImages() {
+                    if (this.files.length === 0) return;
+                    
+                    this.loading = true;
+                    this.error = false;
+                    this.results = null;
+                    this.startTime = Date.now();
+                    
+                    try {
+                        const formData = new FormData();
+                        this.files.forEach(file => formData.append('files', file));
+                        
+                        const response = await fetch('http://localhost:8000/analyze', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                        
+                        this.results = await response.json();
+                        this.updateStats();
+                        
+                    } catch (err) {
+                        console.error('Error:', err);
+                        this.error = true;
+                        this.errorMessage = err.message;
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+                
+                updateStats() {
+                    const processingTime = ((Date.now() - this.startTime) / 1000).toFixed(1) + 's';
+                    this.stats.processingTime = processingTime;
+                    this.stats.damageDetected = this.results?.case?.damaged_parts?.length || 0;
+                    this.stats.severity = this.results?.case?.overall_severity?.label?.toUpperCase() || '-';
+                },
+                
+                downloadPDF() {
+                    if (this.results?.report_pdf) {
+                        window.open('http://localhost:8000' + this.results.report_pdf, '_blank');
+                    }
+                },
+                
+                shareResults() {
+                    if (navigator.share && this.results) {
+                        navigator.share({
+                            title: 'Accident AI Analysis Results',
+                            text: `Vehicle damage assessment: ${this.results.case.overall_severity.label} severity detected`,
+                            url: window.location.href
+                        });
+                    } else {
+                        // Fallback: copy to clipboard
+                        navigator.clipboard.writeText(JSON.stringify(this.results, null, 2));
+                        alert('Results copied to clipboard!');
+                    }
+                },
+                
+                openImageModal(imgPath, index) {
+                    this.modalImage = 'http://localhost:8000' + imgPath;
+                    this.showModal = true;
+                },
+                
+                closeModal() {
+                    this.showModal = false;
+                    this.modalImage = '';
+                }
+            }
+        }
+    </script>
+</body>
+</html>
